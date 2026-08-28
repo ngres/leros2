@@ -21,6 +21,14 @@ uv add \
 Both packages pull `leros2` itself from the same checkout. Append `@<branch>`
 or `@<tag>` to the repository URL to pin a revision.
 
+The optional `parallel_gripper_action` component requires the ROS 2
+`control_msgs` package. Install the package for your ROS distribution before
+using that component; for ROS 2 Jazzy:
+
+```shell
+sudo apt install ros-jazzy-control-msgs
+```
+
 2. Create a config file, mapping your topics and actions to LeRobot features:
 
 ```yaml
