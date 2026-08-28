@@ -11,25 +11,38 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from leros2.components.joint_state import JointConfig
-
 from dataclasses import dataclass
-
-from control_msgs.action import ParallelGripperCommand
+from importlib import import_module
 from typing import Any
-from leros2.components.common import ActionComponentConfig, ActionClientComponent
+
+from leros2.components.common import ActionClientComponent, ActionComponentConfig
 from leros2.components.common.base import BaseComponentConfig
+from leros2.components.joint_state import JointConfig
 
 
 @dataclass
-@BaseComponentConfig.register_subclass('parallel_gripper_action')
+@BaseComponentConfig.register_subclass("parallel_gripper_action")
 class ParallelGripperActionComponentConfig(ActionComponentConfig):
     joints: list[JointConfig]
 
 
-class ParallelGripperActionComponent(ActionClientComponent[ParallelGripperActionComponentConfig, ParallelGripperCommand]):
+class ParallelGripperActionComponent(
+    ActionClientComponent[ParallelGripperActionComponentConfig, Any]
+):
     def __init__(self, config: ParallelGripperActionComponentConfig):
-        super().__init__(config, ParallelGripperCommand)
+        try:
+            action_module = import_module("control_msgs.action")
+        except ModuleNotFoundError as exc:
+            if exc.name not in {"control_msgs", "control_msgs.action"}:
+                raise
+            raise ModuleNotFoundError(
+                "parallel_gripper_action requires the ROS 2 control_msgs package. "
+                "Install it for your ROS distribution (for example, "
+                "'sudo apt install ros-jazzy-control-msgs')."
+            ) from exc
+
+        parallel_gripper_command = action_module.ParallelGripperCommand
+        super().__init__(config, parallel_gripper_command)
 
     @property
     def features(self) -> dict[str, type | tuple[type, ...]]:
@@ -41,7 +54,7 @@ class ParallelGripperActionComponent(ActionClientComponent[ParallelGripperAction
         return features
 
     def to_goal(self, action: dict[str, Any]) -> Any:
-        msg = ParallelGripperCommand.Goal()
+        msg = self._msg_type.Goal()
 
         msg.command.name = []
         msg.command.position = []
